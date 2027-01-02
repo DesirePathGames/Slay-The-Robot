@@ -446,11 +446,13 @@ func get_next_boss_artifacts_from_pool(artifact_count: int, mutate_artifact_pool
 ## get the next results without modifying it.
 func get_next_artifacts_from_pool(artifact_count: int, artifact_rarities: Array[int], use_rarity_ordering: bool = false, from_back: bool = false, mutate_artifact_pool: bool = true) -> Array[String]:
 	# pops standard artifacts from the artifact pool and returns them
-	var returned_artifact_ids: Array[String] = []
+	if artifact_count <= 0:
+		return []
 	if len(artifact_rarities) == 0:
 		DebugLogger.log_warning("PlayerData.get_next_artifacts_from_pool() called with empty rarities")
 		return []
 	
+	var returned_artifact_ids: Array[String] = []
 	var artifact_pool: Array[String] = player_artifact_pool.duplicate()
 	if from_back:
 		artifact_pool.reverse()

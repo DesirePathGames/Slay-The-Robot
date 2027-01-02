@@ -287,7 +287,7 @@ const ARTIFACT_CHEST_RARITY_WEIGHTS: Dictionary[Variant, int] = {
 	ArtifactData.ARTIFACT_RARITIES.UNCOMMON: 35,
 	ArtifactData.ARTIFACT_RARITIES.RARE: 15,
 }
-## Maps the chances of receiving a certain type of artifact from opening a chest.
+## Maps the chances of receiving a certain type of artifact from a miniboss.
 const ARTIFACT_MINIBOSS_RARITY_WEIGHTS: Dictionary[Variant, int] = {
 	ArtifactData.ARTIFACT_RARITIES.COMMON: 25,
 	ArtifactData.ARTIFACT_RARITIES.UNCOMMON: 50,
@@ -295,25 +295,24 @@ const ARTIFACT_MINIBOSS_RARITY_WEIGHTS: Dictionary[Variant, int] = {
 }
 
 func get_location_artifact_rewards(location_data: LocationData = Global.get_player_location_data(), artifact_count: int = 1) -> Array[String]:
-	var location_type: int = location_data.location_type
-	var returned_artifact_ids: Array[String] = []
-	var rng_artifact_rewards: RandomNumberGenerator = Global.player_data.get_player_rng("rng_artifact_rewards")
-	match location_type:
+	var weights: Dictionary[Variant, int]
+	match location_data.location_type:
 		LocationData.LOCATION_TYPES.TREASURE:
-			var weights: Dictionary[Variant, int] = ARTIFACT_CHEST_RARITY_WEIGHTS
-			for _i: int in artifact_count:
-				var random_artifact_rarity: int = Random.get_weighted_selection(rng_artifact_rewards, weights)
-				var artifact_ids: Array[String] = Global.player_data.get_next_artifacts_from_pool(artifact_count, [random_artifact_rarity], false, false, true)
-				returned_artifact_ids.append_array(artifact_ids)
+			weights = ARTIFACT_CHEST_RARITY_WEIGHTS
 		LocationData.LOCATION_TYPES.MINIBOSS:
-			var weights: Dictionary[Variant, int] = ARTIFACT_MINIBOSS_RARITY_WEIGHTS
-			for _i: int in artifact_count:
-				var random_artifact_rarity: int = Random.get_weighted_selection(rng_artifact_rewards, weights)
-				var artifact_ids: Array[String] = Global.player_data.get_next_artifacts_from_pool(artifact_count, [random_artifact_rarity], false, false, true)
-				returned_artifact_ids.append_array(artifact_ids)
+			weights = ARTIFACT_MINIBOSS_RARITY_WEIGHTS
 		LocationData.LOCATION_TYPES.BOSS:
 			return Global.player_data.get_next_boss_artifacts_from_pool(artifact_count, true)
-	
+		_:
+			return []
+
+	# Roll once per reward and take at most one artifact of that rarity.
+	var returned_artifact_ids: Array[String] = []
+	var rng_artifact_rewards: RandomNumberGenerator = Global.player_data.get_player_rng("rng_artifact_rewards")
+	for _i: int in artifact_count:
+		var rarity: int = Random.get_weighted_selection(rng_artifact_rewards, weights)
+		returned_artifact_ids.append_array(Global.player_data.get_next_artifacts_from_pool(1, [rarity]))
+
 	return returned_artifact_ids
 
 ### Shops
